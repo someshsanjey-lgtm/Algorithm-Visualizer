@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Algorithm Visualizer — Sorting &amp; Pathfinding</title>
+<style>
+  :root{
+    --bg:#0d1117;
+    --panel:#12181f;
+    --panel-2:#161d26;
+    --border:#242c37;
+    --text:#c9d1d9;
+    --muted:#7d8590;
+    --amber:#f0b429;
+    --blue:#58a6ff;
+    --green:#3fb950;
+    --red:#f85149;
+    --purple:#bc8cff;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'IBM Plex Sans',-apple-system,Segoe UI,Roboto,sans-serif;
+    min-height:100vh;
+  }
+  .mono{font-family:'JetBrains Mono','Courier New',monospace;}
+  header{
+    padding:20px 28px 16px;
+    border-bottom:1px solid var(--border);
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:12px;
+  }
+  header .title{
+    font-family:'JetBrains Mono','Courier New',monospace;
+    font-size:15px;
+    letter-spacing:0.5px;
+    color:var(--text);
+  }
+  header .title span{color:var(--amber);}
+  .tabs{display:flex;gap:2px;background:var(--panel-2);border:1px solid var(--border);border-radius:6px;padding:3px;}
+  .tab-btn{
+    background:transparent;border:none;color:var(--muted);
+    font-family:'JetBrains Mono',monospace;font-size:12.5px;
+    padding:7px 16px;border-radius:4px;cursor:pointer;
+    transition:all .15s ease;letter-spacing:.3px;
+  }
+  .tab-btn.active{background:var(--bg);color:var(--amber);}
+  .tab-btn:hover:not(.active){color:var(--text);}
+
+  main{padding:20px 28px 40px;max-width:1180px;margin:0 auto;}
+  .panel{display:none;}
+  .panel.active{display:block;}
+
+  .controls{
+    display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;
+    background:var(--panel);border:1px solid var(--border);
+    border-radius:8px;padding:16px 18px;margin-bottom:18px;
+  }
+  .ctrl-group{display:flex;flex-direction:column;gap:6px;min-width:120px;}
+  .ctrl-group label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;font-family:'JetBrains Mono',monospace;}
+  select, button{
+    font-family:'IBM Plex Sans',sans-serif;font-size:13px;
+    background:var(--panel-2);color:var(--text);
+    border:1px solid var(--border);border-radius:5px;
+    padding:8px 10px;cursor:pointer;
+  }
+  select:hover, button:hover{border-color:#3a4552;}
+  input[type=range]{width:130px;accent-color:var(--amber);}
+  .range-val{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--amber);}
+  .btn-primary{
+    background:var(--amber);color:#1a1206;border:none;font-weight:600;
+    padding:9px 20px;
+  }
+  .btn-primary:hover{background:#f6c451;}
+  .btn-primary:disabled{opacity:.5;cursor:not-allowed;}
+  .btn-ghost{background:transparent;border:1px solid var(--border);color:var(--muted);}
+  .btn-ghost:hover{color:var(--text);}
+
+  /* Stats readout */
+  .readout{
+    display:flex;gap:0;background:var(--panel);border:1px solid var(--border);
+    border-radius:8px;overflow:hidden;margin-bottom:18px;
+  }
+  .readout-cell{
+    flex:1;padding:12px 16px;border-right:1px solid var(--border);
+  }
+  .readout-cell:last-child{border-right:none;}
+  .readout-cell .k{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;font-family:'JetBrains Mono',monospace;margin-bottom:4px;}
+  .readout-cell .v{font-family:'JetBrains Mono',monospace;font-size:16px;color:var(--amber);}
+  .readout-cell .v.blue{color:var(--blue);}
+
+  /* Sorting bars */
+  #barContainer{
+    display:flex;align-items:flex-end;gap:2px;
+    height:340px;background:var(--panel);border:1px solid var(--border);
+    border-radius:8px;padding:14px 10px 4px;
+  }
+  .bar{
+    flex:1;background:linear-gradient(180deg,#3a4a5c,#26313d);
+    border-radius:2px 2px 0 0;transition:background .1s ease;
+    min-width:2px;
+  }
+  .bar.compare{background:linear-gradient(180deg,var(--amber),#a87b1f);}
+  .bar.swap{background:linear-gradient(180deg,var(--red),#8b2d28);}
+  .bar.sorted{background:linear-gradient(180deg,var(--green),#256d31);}
+
+  /* Pathfinding grid */
+  #grid{
+    display:grid;border:1px solid var(--border);border-radius:8px;
+    overflow:hidden;background:var(--panel);
+  }
+  .cell{
+    background:var(--panel-2);border:1px solid #1c232c;
+    transition:background .15s ease;cursor:pointer;
+  }
+  .cell.wall{background:#30363d;}
+  .cell.start{background:var(--green);}
+  .cell.end{background:var(--red);}
+  .cell.visited{background:rgba(88,166,255,.35);}
+  .cell.frontier{background:rgba(240,180,41,.4);}
+  .cell.path{background:var(--amber);}
+
+  .legend{display:flex;gap:18px;margin-top:12px;flex-wrap:wrap;}
+  .legend-item{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);}
+  .swatch{width:12px;height:12px;border-radius:2px;}
+
+  .info-box{
+    background:var(--panel);border:1px solid var(--border);border-radius:8px;
+    padding:14px 18px;margin-top:18px;font-size:13px;color:var(--muted);line-height:1.6;
+  }
+  .info-box b{color:var(--text);}
+  .info-box .complexity{font-family:'JetBrains Mono',monospace;color:var(--purple);}
+
+  footer{
+    text-align:center;color:var(--muted);font-size:11px;
+    padding:24px;font-family:'JetBrains Mono',monospace;
+    border-top:1px solid var(--border);
+  }
+
+  @media (max-width:640px){
+    header{flex-direction:column;align-items:flex-start;}
+    .controls{flex-direction:column;align-items:stretch;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title">&gt; algo<span>_</span>visualizer.exe</div>
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="sorting">SORTING</button>
+    <button class="tab-btn" data-tab="pathfinding">PATHFINDING</button>
+  </div>
+</header>
+
+<main>
+  <!-- ============ SORTING PANEL ============ -->
+  <section class="panel active" id="sorting">
+    <div class="controls">
+      <div class="ctrl-group">
+        <label>Algorithm</label>
+        <select id="sortAlgo">
+          <option value="bubble">Bubble Sort</option>
+          <option value="selection">Selection Sort</option>
+          <option value="insertion">Insertion Sort</option>
+          <option value="merge">Merge Sort</option>
+          <option value="quick" selected>Quick Sort</option>
+          <option value="heap">Heap Sort</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <label>Array Size: <span class="range-val" id="sizeVal">60</span></label>
+        <input type="range" id="sizeSlider" min="10" max="150" value="60">
+      </div>
+      <div class="ctrl-group">
+        <label>Speed: <span class="range-val" id="speedVal">Fast</span></label>
+        <input type="range" id="speedSlider" min="1" max="4" value="3">
+      </div>
+      <button class="btn-ghost" id="newArrayBtn">New Array</button>
+      <button class="btn-primary" id="sortBtn">Start Sort</button>
+    </div>
+
+    <div class="readout">
+      <div class="readout-cell"><div class="k">Comparisons</div><div class="v" id="compCount">0</div></div>
+      <div class="readout-cell"><div class="k">Swaps / Writes</div><div class="v" id="swapCount">0</div></div>
+      <div class="readout-cell"><div class="k">Time Complexity</div><div class="v blue" id="timeComplex">O(n log n)</div></div>
+      <div class="readout-cell"><div class="k">Space Complexity</div><div class="v blue" id="spaceComplex">O(log n)</div></div>
+    </div>
+
+    <div id="barContainer"></div>
+
+    <div class="legend">
+      <div class="legend-item"><span class="swatch" style="background:#26313d"></span>Unsorted</div>
+      <div class="legend-item"><span class="swatch" style="background:var(--amber)"></span>Comparing</div>
+      <div class="legend-item"><span class="swatch" style="background:var(--red)"></span>Swapping</div>
+      <div class="legend-item"><span class="swatch" style="background:var(--green)"></span>Sorted</div>
+    </div>
+
+    <div class="info-box" id="sortInfo"></div>
+  </section>
+
+  <!-- ============ PATHFINDING PANEL ============ -->
+  <section class="panel" id="pathfinding">
+    <div class="controls">
+      <div class="ctrl-group">
+        <label>Algorithm</label>
+        <select id="pathAlgo">
+          <option value="bfs" selected>BFS (Breadth-First)</option>
+          <option value="dfs">DFS (Depth-First)</option>
+          <option value="dijkstra">Dijkstra</option>
+          <option value="astar">A* Search</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <label>Speed: <span class="range-val" id="pathSpeedVal">Fast</span></label>
+        <input type="range" id="pathSpeedSlider" min="1" max="4" value="3">
+      </div>
+      <button class="btn-ghost" id="clearWallsBtn">Clear Walls</button>
+      <button class="btn-ghost" id="clearPathBtn">Clear Path</button>
+      <button class="btn-ghost" id="randomWallsBtn">Random Walls</button>
+      <button class="btn-primary" id="visualizeBtn">Visualize</button>
+    </div>
+
+    <div class="readout">
+      <div class="readout-cell"><div class="k">Nodes Visited</div><div class="v" id="visitedCount">0</div></div>
+      <div class="readout-cell"><div class="k">Path Length</div><div class="v" id="pathLength">—</div></div>
+      <div class="readout-cell"><div class="k">Time Complexity</div><div class="v blue" id="pathComplex">O(V + E)</div></div>
+      <div class="readout-cell"><div class="k">Guarantees Shortest</div><div class="v blue" id="pathOptimal">Yes</div></div>
+    </div>
+
+    <div id="grid"></div>
+
+    <div class="legend">
+      <div class="legend-item"><span class="swatch" style="background:var(--green)"></span>Start</div>
+      <div class="legend-item"><span class="swatch" style="background:var(--red)"></span>End</div>
+      <div class="legend-item"><span class="swatch" style="background:#30363d"></span>Wall</div>
+      <div class="legend-item"><span class="swatch" style="background:rgba(88,166,255,.5)"></span>Visited</div>
+      <div class="legend-item"><span class="swatch" style="background:var(--amber)"></span>Shortest Path</div>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin-top:10px;">Click and drag on the grid to draw walls. Drag the green (start) or red (end) node to reposition.</p>
+
+    <div class="info-box" id="pathInfo"></div>
+  </section>
+</main>
+
+<footer>github.com/&lt;your-username&gt;/algo-visualizer — built with vanilla JS, no framework, no dependencies</footer>
+
+<script>
+/* =========================================================
+   SORTING VISUALIZER
+   ========================================================= */
+(function(){
+  const barContainer = document.getElementById('barContainer');
+  const sizeSlider = document.getElementById('sizeSlider');
+  const speedSlider = document.getElementById('speedSlider');
+  const sizeVal = document.getElementById('sizeVal');
+  const speedVal = document.getElementById('speedVal');
+  const sortAlgoSel = document.getElementById('sortAlgo');
+  const newArrayBtn = document.getElementById('newArrayBtn');
+  const sortBtn = document.getElementById('sortBtn');
+  const compCountEl = document.getElementById('compCount');
+  const swapCountEl = document.getElementById('swapCount');
+  const timeComplexEl = document.getElementById('timeComplex');
+  const spaceComplexEl = document.getElementById('spaceComplex');
+  const sortInfo = document.getElementById('sortInfo');
+
+  let array = [];
+  let bars = [];
+  let sorting = false;
+
+  const ALGO_META = {
+    bubble:    {time:'O(n²)',       space:'O(1)',      desc:'Repeatedly steps through the list, comparing adjacent elements and swapping them if out of order. Simple but quadratic — good for teaching, poor at scale.'},
+    selection: {time:'O(n²)',       space:'O(1)',      desc:'Repeatedly selects the minimum remaining element and moves it to its correct position. Always O(n²) comparisons regardless of input order.'},
+    insertion: {time:'O(n²)',       space:'O(1)',      desc:'Builds the sorted array one element at a time by inserting each new element into its correct position. Efficient for nearly-sorted or small inputs — O(n) best case.'},
+    merge:     {time:'O(n log n)',  space:'O(n)',      desc:'Divide-and-conquer: recursively splits the array in half, sorts each half, then merges them. Stable and predictable — always O(n log n), at the cost of O(n) extra space.'},
+    quick:     {time:'O(n log n)',  space:'O(log n)',  desc:'Divide-and-conquer using a pivot to partition the array, then recursively sorts each side. Fast in practice (in-place, cache-friendly), but worst case degrades to O(n²) on already-sorted input with a poor pivot choice.'},
+    heap:      {time:'O(n log n)',  space:'O(1)',      desc:'Builds a max-heap from the array, then repeatedly extracts the maximum to the end. In-place and consistently O(n log n), but not stable and typically slower in practice than quicksort.'}
+  };
+
+  function speedDelay(){
+    const map = {1:120, 2:60, 3:22, 4:6};
+    return map[speedSlider.value];
+  }
+
+  function randomArray(n){
+    const a = [];
+    for(let i=0;i<n;i++) a.push(Math.floor(Math.random()*280)+15);
+    return a;
+  }
+
+  function renderBars(){
+    barContainer.innerHTML = '';
+    bars = [];
+    const w = 100/array.length;
+    array.forEach(val=>{
+      const bar = document.createElement('div');
+      bar.className = 'bar';
+      bar.style.height = val+'px';
+      bar.style.flexBasis = w+'%';
+      barContainer.appendChild(bar);
+      bars.push(bar);
+    });
+  }
+
+  function resetArray(){
+    array = randomArray(parseInt(sizeSlider.value));
+    renderBars();
+    compCountEl.textContent = '0';
+    swapCountEl.textContent = '0';
+  }
+
+  function updateComplexityDisplay(){
+    const meta = ALGO_META[sortAlgoSel.value];
+    timeComplexEl.textContent = meta.time;
+    spaceComplexEl.textContent = meta.space;
+    sortInfo.innerHTML = '<b>'+sortAlgoSel.options[sortAlgoSel.selectedIndex].text+':</b> '+meta.desc+
+      ' &nbsp; <span class="complexity">Time: '+meta.time+' · Space: '+meta.space+'</span>';
+  }
+
+  function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+
+  // ---- Step-generating algorithms ----
+  // Each returns an array of step objects: {type:'compare'|'swap'|'overwrite'|'sorted', i, j, val}
+  function bubbleSortSteps(a){
+    const steps=[]; const arr=[...a]; const n=arr.length;
+    for(let i=0;i<n-1;i++){
+      for(let j=0;j<n-i-1;j++){
+        steps.push({type:'compare', i:j, j:j+1});
+        if(arr[j]>arr[j+1]){
+          [arr[j],arr[j+1]]=[arr[j+1],arr[j]];
+          steps.push({type:'swap', i:j, j:j+1});
+        }
+      }
+      steps.push({type:'sorted', i:n-1-i});
+    }
+    steps.push({type:'sorted', i:0});
+    return steps;
+  }
+
+  function selectionSortSteps(a){
+    const steps=[]; const arr=[...a]; const n=arr.length;
+    for(let i=0;i<n-1;i++){
+      let minIdx=i;
+      for(let j=i+1;j<n;j++){
+        steps.push({type:'compare', i:minIdx, j:j});
+        if(arr[j]<arr[minIdx]) minIdx=j;
+      }
+      if(minIdx!==i){
+        [arr[i],arr[minIdx]]=[arr[minIdx],arr[i]];
+        steps.push({type:'swap', i:i, j:minIdx});
+      }
+      steps.push({type:'sorted', i:i});
+    }
+    steps.push({type:'sorted', i:n-1});
+    return steps;
+  }
+
+  function insertionSortSteps(a){
+    const steps=[]; const arr=[...a]; const n=arr.length;
+    for(let i=1;i<n;i++){
+      let key=arr[i]; let j=i-1;
+      while(j>=0 && arr[j]>key){
+        steps.push({type:'compare', i:j, j:j+1});
+        arr[j+1]=arr[j];
+        steps.push({type:'overwrite', i:j+1, val:arr[j]});
+        j--;
+      }
+      if (j>=0) steps.push({type:'compare', i:j, j:j+1});
+      arr[j+1]=key;
+      steps.push({type:'overwrite', i:j+1, val:key});
+    }
+    for(let i=0;i<n;i++) steps.push({type:'sorted', i:i});
+    return steps;
+  }
+
+  function mergeSortSteps(a){
+    const steps=[]; const arr=[...a];
+    function merge(lo,mid,hi){
+      const left=arr.slice(lo,mid+1);
+      const right=arr.slice(mid+1,hi+1);
+      let i=0,j=0,k=lo;
+      while(i<left.length && j<right.length){
+        steps.push({type:'compare', i:lo+i, j:mid+1+j});
+        if(left[i]<=right[j]){
+          arr[k]=left[i]; steps.push({type:'overwrite', i:k, val:left[i]}); i++;
+        } else {
+          arr[k]=right[j]; steps.push({type:'overwrite', i:k, val:right[j]}); j++;
+        }
+        k++;
+      }
+      while(i<left.length){ arr[k]=left[i]; steps.push({type:'overwrite', i:k, val:left[i]}); i++; k++; }
+      while(j<right.length){ arr[k]=right[j]; steps.push({type:'overwrite', i:k, val:right[j]}); j++; k++; }
+    }
+    function sort(lo,hi){
+      if(lo>=hi) return;
+      const mid=Math.floor((lo+hi)/2);
+      sort(lo,mid); sort(mid+1,hi); merge(lo,mid,hi);
+    }
+    sort(0,arr.length-1);
+    for(let i=0;i<arr.length;i++) steps.push({type:'sorted', i:i});
+    return steps;
+  }
+
+  function quickSortSteps(a){
+    const steps=[]; const arr=[...a];
+    function partition(lo,hi){
+      const pivot=arr[hi]; let i=lo-1;
+      for(let j=lo;j<hi;j++){
+        steps.push({type:'compare', i:j, j:hi});
+        if(arr[j]<pivot){
+          i++;
+          [arr[i],arr[j]]=[arr[j],arr[i]];
+          if(i!==j) steps.push({type:'swap', i:i, j:j});
+        }
+      }
+      [arr[i+1],arr[hi]]=[arr[hi],arr[i+1]];
+      if(i+1!==hi) steps.push({type:'swap', i:i+1, j:hi});
+      return i+1;
+    }
+    function sort(lo,hi){
+      if(lo<hi){
+        const p=partition(lo,hi);
+        steps.push({type:'sorted', i:p});
+        sort(lo,p-1); sort(p+1,hi);
+      } else if (lo===hi){
+        steps.push({type:'sorted', i:lo});
+      }
+    }
+    sort(0,arr.length-1);
+    return steps;
+  }
+
+  function heapSortSteps(a){
+    const steps=[]; const arr=[...a]; const n=arr.length;
+    function heapify(size,root){
+      let largest=root, l=2*root+1, r=2*root+2;
+      if(l<size){ steps.push({type:'compare', i:l, j:largest}); if(arr[l]>arr[largest]) largest=l; }
+      if(r<size){ steps.push({type:'compare', i:r, j:largest}); if(arr[r]>arr[largest]) largest=r; }
+      if(largest!==root){
+        [arr[root],arr[largest]]=[arr[largest],arr[root]];
+        steps.push({type:'swap', i:root, j:largest});
+        heapify(size,largest);
+      }
+    }
+    for(let i=Math.floor(n/2)-1;i>=0;i--) heapify(n,i);
+    for(let i=n-1;i>0;i--){
+      [arr[0],arr[i]]=[arr[i],arr[0]];
+      steps.push({type:'swap', i:0, j:i});
+      steps.push({type:'sorted', i:i});
+      heapify(i,0);
+    }
+    steps.push({type:'sorted', i:0});
+    return steps;
+  }
+
+  const GENERATORS = {
+    bubble: bubbleSortSteps, selection: selectionSortSteps, insertion: insertionSortSteps,
+    merge: mergeSortSteps, quick: quickSortSteps, heap: heapSortSteps
+  };
+
+  async function playSteps(steps){
+    let comps=0, swaps=0;
+    const delay = speedDelay();
+    for(const step of steps){
+      if(!sorting) return; // aborted
+      if(step.type==='compare'){
+        comps++;
+        compCountEl.textContent = comps;
+        bars[step.i].classList.add('compare');
+        bars[step.j].classList.add('compare');
+        await sleep(delay);
+        bars[step.i].classList.remove('compare');
+        bars[step.j].classList.remove('compare');
+      } else if(step.type==='swap'){
+        swaps++;
+        swapCountEl.textContent = swaps;
+        bars[step.i].classList.add('swap');
+        bars[step.j].classList.add('swap');
+        const h1=bars[step.i].style.height, h2=bars[step.j].style.height;
+        bars[step.i].style.height=h2; bars[step.j].style.height=h1;
+        await sleep(delay);
+        bars[step.i].classList.remove('swap');
+        bars[step.j].classList.remove('swap');
+      } else if(step.type==='overwrite'){
+        swaps++;
+        swapCountEl.textContent = swaps;
+        bars[step.i].classList.add('swap');
+        bars[step.i].style.height = step.val+'px';
+        await sleep(delay);
+        bars[step.i].classList.remove('swap');
+      } else if(step.type==='sorted'){
+        bars[step.i].classList.add('sorted');
+      }
+    }
+  }
+
+  async function startSort(){
+    if(sorting) return;
+    sorting = true;
+    sortBtn.disabled = true; newArrayBtn.disabled = true; sizeSlider.disabled = true; sortAlgoSel.disabled = true;
+    compCountEl.textContent='0'; swapCountEl.textContent='0';
+    bars.forEach(b=>b.classList.remove('sorted','compare','swap'));
+    const steps = GENERATORS[sortAlgoSel.value]([...array]);
+    await playSteps(steps);
+    sorting = false;
+    sortBtn.disabled = false; newArrayBtn.disabled = false; sizeSlider.disabled = false; sortAlgoSel.disabled = false;
+  }
+
+  sizeSlider.addEventListener('input', ()=>{ sizeVal.textContent = sizeSlider.value; if(!sorting) resetArray(); });
+  speedSlider.addEventListener('input', ()=>{
+    const labels={1:'Slow',2:'Medium',3:'Fast',4:'Turbo'};
+    speedVal.textContent = labels[speedSlider.value];
+  });
+  sortAlgoSel.addEventListener('change', updateComplexityDisplay);
+  newArrayBtn.addEventListener('click', ()=>{ if(!sorting) resetArray(); });
+  sortBtn.addEventListener('click', startSort);
+
+  resetArray();
+  updateComplexityDisplay();
+})();
+
+/* =========================================================
+   PATHFINDING VISUALIZER
+   ========================================================= */
+(function(){
+  const gridEl = document.getElementById('grid');
+  const algoSel = document.getElementById('pathAlgo');
+  const speedSlider = document.getElementById('pathSpeedSlider');
+  const speedVal = document.getElementById('pathSpeedVal');
+  const visualizeBtn = document.getElementById('visualizeBtn');
+  const clearWallsBtn = document.getElementById('clearWallsBtn');
+  const clearPathBtn = document.getElementById('clearPathBtn');
+  const randomWallsBtn = document.getElementById('randomWallsBtn');
+  const visitedCountEl = document.getElementById('visitedCount');
+  const pathLengthEl = document.getElementById('pathLength');
+  const pathComplexEl = document.getElementById('pathComplex');
+  const pathOptimalEl = document.getElementById('pathOptimal');
+  const pathInfo = document.getElementById('pathInfo');
+
+  const ROWS = 18, COLS = 38;
+  let start = {r:9, c:6};
+  let end = {r:9, c:31};
+  let walls = new Set();
+  let cells = [];
+  let dragging = null; // 'start' | 'end' | 'wall' | null
+  let running = false;
+
+  const ALGO_META = {
+    bfs:      {complex:'O(V + E)', optimal:'Yes', desc:'Explores the grid layer by layer using a queue, guaranteeing the shortest path on an unweighted grid.'},
+    dfs:      {complex:'O(V + E)', optimal:'No',  desc:'Explores as far as possible along each branch using a stack before backtracking. Finds *a* path, not necessarily the shortest.'},
+    dijkstra: {complex:'O((V+E) log V)', optimal:'Yes', desc:'Explores nodes in order of accumulated distance using a priority queue. Guarantees shortest path, generalizes to weighted graphs (all weights here are equal).'},
+    astar:    {complex:'O((V+E) log V)', optimal:'Yes', desc:'Like Dijkstra, but guided by a heuristic (Manhattan distance to target) to explore fewer nodes while still guaranteeing the shortest path.'}
+  };
+
+  function key(r,c){ return r+','+c; }
+
+  function buildGrid(){
+    gridEl.innerHTML = '';
+    gridEl.style.gridTemplateColumns = `repeat(${COLS}, 1fr)`;
+    gridEl.style.aspectRatio = `${COLS} / ${ROWS}`;
+    cells = [];
+    for(let r=0;r<ROWS;r++){
+      const row=[];
+      for(let c=0;c<COLS;c++){
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.dataset.r = r; cell.dataset.c = c;
+        gridEl.appendChild(cell);
+        row.push(cell);
+      }
+      cells.push(row);
+    }
+    renderGridState();
+  }
+
+  function renderGridState(){
+    for(let r=0;r<ROWS;r++){
+      for(let c=0;c<COLS;c++){
+        const cell = cells[r][c];
+        cell.className = 'cell';
+        if(walls.has(key(r,c))) cell.classList.add('wall');
+        if(r===start.r && c===start.c) cell.classList.add('start');
+        if(r===end.r && c===end.c) cell.classList.add('end');
+      }
+    }
+  }
+
+  function clearPathVisuals(){
+    for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+      cells[r][c].classList.remove('visited','frontier','path');
+    }
+    visitedCountEl.textContent='0';
+    pathLengthEl.textContent='—';
+  }
+
+  // ---- mouse interaction ----
+  gridEl.addEventListener('mousedown', e=>{
+    if(running) return;
+    const cellEl = e.target.closest('.cell');
+    if(!cellEl) return;
+    const r = +cellEl.dataset.r, c = +cellEl.dataset.c;
+    if(r===start.r && c===start.c){ dragging='start'; }
+    else if(r===end.r && c===end.c){ dragging='end'; }
+    else {
+      dragging='wall';
+      toggleWall(r,c);
+    }
+  });
+  gridEl.addEventListener('mouseover', e=>{
+    if(!dragging || running) return;
+    const cellEl = e.target.closest('.cell');
+    if(!cellEl) return;
+    const r = +cellEl.dataset.r, c = +cellEl.dataset.c;
+    if(dragging==='start'){ if(!walls.has(key(r,c)) && !(r===end.r&&c===end.c)){ start={r,c}; renderGridState(); } }
+    else if(dragging==='end'){ if(!walls.has(key(r,c)) && !(r===start.r&&c===start.c)){ end={r,c}; renderGridState(); } }
+    else if(dragging==='wall'){ addWall(r,c); }
+  });
+  document.addEventListener('mouseup', ()=>{ dragging=null; });
+
+  function toggleWall(r,c){
+    if((r===start.r&&c===start.c)||(r===end.r&&c===end.c)) return;
+    const k = key(r,c);
+    if(walls.has(k)) walls.delete(k); else walls.add(k);
+    renderGridState();
+  }
+  function addWall(r,c){
+    if((r===start.r&&c===start.c)||(r===end.r&&c===end.c)) return;
+    walls.add(key(r,c));
+    renderGridState();
+  }
+
+  function speedDelay(){
+    const map={1:35,2:16,3:6,4:1};
+    return map[speedSlider.value];
+  }
+  function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+
+  function neighbors(r,c){
+    const out=[];
+    const deltas=[[-1,0],[1,0],[0,-1],[0,1]];
+    for(const [dr,dc] of deltas){
+      const nr=r+dr, nc=c+dc;
+      if(nr>=0&&nr<ROWS&&nc>=0&&nc<COLS&&!walls.has(key(nr,nc))) out.push([nr,nc]);
+    }
+    return out;
+  }
+
+  function reconstructPath(cameFrom, endKey){
+    const path=[];
+    let cur = endKey;
+    while(cur && cameFrom.has(cur)){
+      path.push(cur);
+      cur = cameFrom.get(cur);
+    }
+    path.push(key(start.r,start.c));
+    return path.reverse();
+  }
+
+  function bfs(){
+    const visitedOrder=[];
+    const cameFrom=new Map();
+    const visited=new Set([key(start.r,start.c)]);
+    const queue=[[start.r,start.c]];
+    let found=false;
+    while(queue.length){
+      const [r,c]=queue.shift();
+      visitedOrder.push(key(r,c));
+      if(r===end.r && c===end.c){ found=true; break; }
+      for(const [nr,nc] of neighbors(r,c)){
+        const k=key(nr,nc);
+        if(!visited.has(k)){
+          visited.add(k);
+          cameFrom.set(k, key(r,c));
+          queue.push([nr,nc]);
+        }
+      }
+    }
+    return {visitedOrder, cameFrom, found};
+  }
+
+  function dfs(){
+    const visitedOrder=[];
+    const cameFrom=new Map();
+    const visited=new Set([key(start.r,start.c)]);
+    const stack=[[start.r,start.c]];
+    let found=false;
+    while(stack.length){
+      const [r,c]=stack.pop();
+      const k=key(r,c);
+      if(visitedOrder.includes(k)) continue;
+      visitedOrder.push(k);
+      if(r===end.r && c===end.c){ found=true; break; }
+      for(const [nr,nc] of neighbors(r,c)){
+        const nk=key(nr,nc);
+        if(!visited.has(nk)){
+          visited.add(nk);
+          cameFrom.set(nk, k);
+          stack.push([nr,nc]);
+        }
+      }
+    }
+    return {visitedOrder, cameFrom, found};
+  }
+
+  // simple binary-heap-free priority queue (array + sort) -- grid is small enough
+  function dijkstra(){
+    const visitedOrder=[];
+    const cameFrom=new Map();
+    const dist=new Map();
+    dist.set(key(start.r,start.c),0);
+    const pq=[[0,start.r,start.c]];
+    const settled=new Set();
+    let found=false;
+    while(pq.length){
+      pq.sort((a,b)=>a[0]-b[0]);
+      const [d,r,c]=pq.shift();
+      const k=key(r,c);
+      if(settled.has(k)) continue;
+      settled.add(k);
+      visitedOrder.push(k);
+      if(r===end.r && c===end.c){ found=true; break; }
+      for(const [nr,nc] of neighbors(r,c)){
+        const nk=key(nr,nc);
+        const nd=d+1;
+        if(!dist.has(nk) || nd<dist.get(nk)){
+          dist.set(nk,nd);
+          cameFrom.set(nk,k);
+          pq.push([nd,nr,nc]);
+        }
+      }
+    }
+    return {visitedOrder, cameFrom, found};
+  }
+
+  function astar(){
+    const h=(r,c)=>Math.abs(r-end.r)+Math.abs(c-end.c);
+    const visitedOrder=[];
+    const cameFrom=new Map();
+    const g=new Map();
+    g.set(key(start.r,start.c),0);
+    const pq=[[h(start.r,start.c),0,start.r,start.c]];
+    const settled=new Set();
+    let found=false;
+    while(pq.length){
+      pq.sort((a,b)=>a[0]-b[0]);
+      const [f,gd,r,c]=pq.shift();
+      const k=key(r,c);
+      if(settled.has(k)) continue;
+      settled.add(k);
+      visitedOrder.push(k);
+      if(r===end.r && c===end.c){ found=true; break; }
+      for(const [nr,nc] of neighbors(r,c)){
+        const nk=key(nr,nc);
+        const ng=gd+1;
+        if(!g.has(nk) || ng<g.get(nk)){
+          g.set(nk,ng);
+          cameFrom.set(nk,k);
+          pq.push([ng+h(nr,nc), ng, nr, nc]);
+        }
+      }
+    }
+    return {visitedOrder, cameFrom, found};
+  }
+
+  const ALGOS = {bfs, dfs, dijkstra, astar};
+
+  function updateComplexityDisplay(){
+    const meta = ALGO_META[algoSel.value];
+    pathComplexEl.textContent = meta.complex;
+    pathOptimalEl.textContent = meta.optimal;
+    pathInfo.innerHTML = '<b>'+algoSel.options[algoSel.selectedIndex].text+':</b> '+meta.desc;
+  }
+
+  async function visualize(){
+    if(running) return;
+    running = true;
+    visualizeBtn.disabled = true;
+    clearPathVisuals();
+    const {visitedOrder, cameFrom, found} = ALGOS[algoSel.value]();
+    const delay = speedDelay();
+    let vc=0;
+    for(const k of visitedOrder){
+      const [r,c] = k.split(',').map(Number);
+      if(!(r===start.r&&c===start.c) && !(r===end.r&&c===end.c)){
+        cells[r][c].classList.add('visited');
+      }
+      vc++;
+      visitedCountEl.textContent = vc;
+      await sleep(delay);
+    }
+    if(found){
+      const path = reconstructPath(cameFrom, key(end.r,end.c));
+      for(const k of path){
+        const [r,c]=k.split(',').map(Number);
+        if(!(r===start.r&&c===start.c) && !(r===end.r&&c===end.c)){
+          cells[r][c].classList.add('path');
+        }
+        await sleep(Math.max(delay,10));
+      }
+      pathLengthEl.textContent = (path.length-1);
+    } else {
+      pathLengthEl.textContent = 'No path';
+    }
+    running = false;
+    visualizeBtn.disabled = false;
+  }
+
+  clearWallsBtn.addEventListener('click', ()=>{ if(running) return; walls.clear(); renderGridState(); clearPathVisuals(); });
+  clearPathBtn.addEventListener('click', ()=>{ if(running) return; clearPathVisuals(); });
+  randomWallsBtn.addEventListener('click', ()=>{
+    if(running) return;
+    walls.clear();
+    for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+      if((r===start.r&&c===start.c)||(r===end.r&&c===end.c)) continue;
+      if(Math.random()<0.28) walls.add(key(r,c));
+    }
+    renderGridState(); clearPathVisuals();
+  });
+  visualizeBtn.addEventListener('click', visualize);
+  algoSel.addEventListener('change', updateComplexityDisplay);
+  speedSlider.addEventListener('input', ()=>{
+    const labels={1:'Slow',2:'Medium',3:'Fast',4:'Turbo'};
+    speedVal.textContent = labels[speedSlider.value];
+  });
+
+  buildGrid();
+  updateComplexityDisplay();
+})();
+
+/* =========================================================
+   TAB SWITCHING
+   ========================================================= */
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+  });
+});
+</script>
+</body>
+</html>
